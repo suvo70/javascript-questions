@@ -95,14 +95,152 @@ let a = 10;
 
 ---
 
-6. Why does this behave differently?
+### 6. Why does this behave differently?
+
+For:
 
 ```js
 console.log(a);
 var a = 10;
 ```
 
-7. What exactly happens during JavaScript's creation/execution phases?
+the output is:
+
+```text
+undefined
+```
+
+It does **not** throw a `ReferenceError`.
+
+The reason is **`var` hoisting**.
+
+JavaScript effectively handles the code in two conceptual stages:
+
+**Creation phase:**
+
+```js
+var a;
+```
+
+The variable `a` is created and initialized with `undefined`.
+
+**Execution phase:**
+
+```js
+console.log(a); // undefined
+a = 10;
+```
+
+So you can think of the original code as behaving roughly like:
+
+```js
+var a;
+console.log(a);
+a = 10;
+```
+
+> Important: JavaScript doesn't literally move the line `var a = 10` to the top. Rather, the binding for `a` is created before the code executes.
+
+---
+
+### 7. What exactly happens during JavaScript's creation/execution phases?
+
+A simplified mental model is:
+
+#### 1. Creation phase
+
+Before executing your code, JavaScript's execution context is prepared.
+
+For example:
+
+```js
+console.log(a);
+var a = 10;
+
+function greet() {
+  console.log("Hello");
+}
+```
+
+During the creation phase, JavaScript roughly sets up:
+
+```text
+a      → undefined
+greet  → function object
+```
+
+So:
+
+* `var` declarations are created and initialized to `undefined`.
+* Function declarations are created and initialized with the actual function.
+* `let` and `const` bindings are also created, but they remain **uninitialized** until execution reaches their declaration. This is the **Temporal Dead Zone (TDZ)**.
+
+#### 2. Execution phase
+
+JavaScript then executes statements from top to bottom:
+
+```js
+console.log(a); // undefined
+var a = 10;
+
+greet();        // Hello
+
+function greet() {
+  console.log("Hello");
+}
+```
+
+Conceptually:
+
+```text
+Creation phase:
+    a      → undefined
+    greet  → function
+
+Execution phase:
+    console.log(a)  → undefined
+    a = 10
+    greet()          → "Hello"
+```
+
+### Compare `var`, `let`, and `const`
+
+```js
+console.log(a);
+var a = 10;        // undefined
+```
+
+```js
+console.log(b);
+let b = 10;        // ReferenceError
+```
+
+```js
+console.log(c);
+const c = 10;      // ReferenceError
+```
+
+The difference is that `let` and `const` are in the **TDZ** between entering the scope and reaching their declaration.
+
+A useful interview mental model is:
+
+```text
+             Creation phase
+                   ↓
+       ┌─────────────────────┐
+       │ var a → undefined   │
+       │ let b → uninitialized│
+       │ const c → uninitialized│
+       │ function → function │
+       └─────────────────────┘
+                   ↓
+             Execution phase
+                   ↓
+       Code runs top → bottom
+```
+
+One nuance: **“creation phase” and “execution phase” are useful teaching models**, not necessarily literal two passes over the source code. The ECMAScript specification describes this in terms of execution contexts, environment records, declaration instantiation, and evaluation.
+
 
 ---
 
