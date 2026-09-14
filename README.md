@@ -11,16 +11,89 @@ Below is the JavaScript question set I would use.
 
 ### Variables & Scope
 
-1. Difference between `var`, `let`, and `const`?
-2. What is function scope vs block scope?
-3. What is lexical scope?
-4. What is the Temporal Dead Zone?
-5. Why does this throw an error?
+Let’s go through each of those concepts step by step, then explain why your specific code throws an error:
 
+---
+
+## 🔑 Difference between `var`, `let`, and `const`
+- **`var`**
+  - Function-scoped.
+  - Hoisted and initialized as `undefined`.
+  - Can be redeclared and reassigned.
+- **`let`**
+  - Block-scoped.
+  - Hoisted but **not initialized** (exists in the Temporal Dead Zone until its declaration line).
+  - Can be reassigned but not redeclared in the same scope.
+- **`const`**
+  - Block-scoped.
+  - Must be initialized at declaration.
+  - Cannot be reassigned (though objects/arrays can be mutated).
+
+---
+
+## 🔑 Function Scope vs Block Scope
+- **Function scope**: Variables declared with `var` are accessible throughout the entire function, regardless of block boundaries.
+- **Block scope**: Variables declared with `let` and `const` are only accessible inside the `{ ... }` block where they are defined.
+
+```js
+function demo() {
+  if (true) {
+    var x = 1;   // function-scoped
+    let y = 2;   // block-scoped
+  }
+  console.log(x); // ✅ 1
+  console.log(y); // ❌ ReferenceError
+}
+```
+
+---
+
+## 🔑 Lexical Scope
+- Scope is determined by **where code is written**, not where it’s executed.
+- Inner functions can access variables from their outer functions.
+
+```js
+function outer() {
+  let a = 10;
+  function inner() {
+    console.log(a); // ✅ 10 (lexical scope)
+  }
+  inner();
+}
+outer();
+```
+
+---
+
+## 🔑 Temporal Dead Zone (TDZ)
+- The period between entering a scope and the actual variable declaration where `let` and `const` exist but are **not accessible**.
+- Accessing them before initialization throws a **ReferenceError**.
+
+```js
+console.log(b); // ❌ ReferenceError (TDZ)
+let b = 20;
+```
+
+---
+
+## ❌ Why does this throw an error?
 ```js
 console.log(a);
 let a = 10;
 ```
+
+- `a` is hoisted but **not initialized**.
+- Between the start of the scope and the line `let a = 10`, `a` is in the **Temporal Dead Zone**.
+- Attempting to access it before initialization results in a **ReferenceError**.
+
+---
+
+✅ In short:  
+- `var` → hoisted, initialized as `undefined`.  
+- `let` / `const` → hoisted but uninitialized, stuck in TDZ until declared.  
+- Your code fails because `a` is accessed while still in the TDZ.  
+
+---
 
 6. Why does this behave differently?
 
