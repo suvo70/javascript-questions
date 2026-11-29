@@ -980,7 +980,21 @@ Very relevant to React/frontend.
 
 121. What is debounce?
 
+Debounce executes a function only after it has not been called for a specified delay.
+
+```js
+call; call; call; // If calls occur before the delay, each reset the timer
+// The function runs once after the calls stop
+```
+
 122. What is throttle?
+
+Throttle executes a function at most once during each specified time interval.
+
+```js
+call; call; call; // Calls continue to arrive
+// The function executes at fixed intervals, once per interval
+```
 
 123. When would you use debounce?
 
@@ -990,6 +1004,8 @@ Examples:
 Search box
 API calls
 ```
+
+Use debounce when you want to wait until activity stops, for example after a user finishes typing.
 
 124. When would you use throttle?
 
@@ -1001,11 +1017,96 @@ Resize
 Mouse movement
 ```
 
+Use throttle when you want regular updates while activity continues, for example while scrolling or moving the mouse.
+
 125. Implement debounce from scratch.
+
+```js
+function debounce(fn, delay) {
+  let timerId;
+
+  function debounced(...args) {
+    clearTimeout(timerId);
+    timerId = setTimeout(() => {
+      fn.apply(this, args);
+    }, delay);
+  }
+
+  debounced.cancel = () => {
+    clearTimeout(timerId);
+    timerId = undefined;
+  };
+
+  return debounced;
+}
+```
 
 126. Implement throttle from scratch.
 
+```js
+function throttle(fn, wait) {
+  let lastExecution = 0;
+  let timerId = null;
+  let lastArgs;
+  let lastThis;
+
+  function throttled(...args) {
+    const now = Date.now();
+    const remaining = wait - (now - lastExecution);
+
+    lastArgs = args;
+    lastThis = this;
+
+    if (remaining <= 0) {
+      if (timerId) {
+        clearTimeout(timerId);
+        timerId = null;
+      }
+
+      lastExecution = now;
+      fn.apply(lastThis, lastArgs);
+    } else if (!timerId) {
+      timerId = setTimeout(() => {
+        lastExecution = Date.now();
+        timerId = null;
+        fn.apply(lastThis, lastArgs);
+      }, remaining);
+    }
+  }
+
+  throttled.cancel = () => {
+    clearTimeout(timerId);
+    timerId = null;
+  };
+
+  return throttled;
+}
+```
+
 127. How would you cancel a pending debounce?
+
+Store the timer ID and expose a cancel method:
+
+```js
+function debounce(fn, delay) {
+  let timerId;
+
+  function debounced(...args) {
+    clearTimeout(timerId);
+    timerId = setTimeout(() => fn.apply(this, args), delay);
+  }
+
+  debounced.cancel = () => {
+    clearTimeout(timerId);
+    timerId = undefined;
+  };
+
+  return debounced;
+}
+
+const save = debounce(saveData, 300);
+save.cancel();
+```
 
 ---
 
@@ -1128,9 +1229,53 @@ const unique = [...new Set(arr)];
 
 151. What is a `Symbol`?
 
+`Symbol` is a primitive value that represents a unique identifier.
+
+```js
+const one = Symbol("description");
+const two = Symbol("description");
+
+one === two; // false
+```
+
+The description is only useful for debugging; it does not affect uniqueness.
+
 152. Why would you use a Symbol?
 
+Use Symbols to create unique constants or property keys and avoid name collisions.
+
+```js
+const STATUS = {
+  loading: Symbol("loading"),
+  success: Symbol("success"),
+  error: Symbol("error")
+};
+```
+
+Symbols also implement language protocols, such as `Symbol.iterator`, and can be registered globally with `Symbol.for()`:
+
+```js
+const key = Symbol.for("app.user");
+Symbol.keyFor(key); // "app.user"
+```
+
 153. Why are Symbols useful for unique object keys?
+
+Each `Symbol()` call creates a new, unique value, even if two symbols use the same description.
+
+```js
+const key1 = Symbol("key");
+const key2 = Symbol("key");
+
+const obj = {};
+obj[key1] = "first";
+obj[key2] = "second";
+
+obj[key1]; // "first"
+obj[key2]; // "second"
+```
+
+Symbol properties do not collide with string properties or appear in `Object.keys()` or `JSON.stringify()`. They are discoverable through `Object.getOwnPropertySymbols()` and `Reflect.ownKeys()`.
 
 ---
 
@@ -1140,10 +1285,39 @@ For an architect-level interviewer, these are worth knowing.
 
 154. What is an iterator?
 
+An iterator is an object that exposes a sequence through a `next()` method.
+
+```js
+const iterator = [10, 20, 30][Symbol.iterator]();
+
+iterator.next(); // { value: 10, done: false }
+iterator.next(); // { value: 20, done: false }
+iterator.next(); // { value: 30, done: false }
+iterator.next(); // { value: undefined, done: true }
+```
+
+An iterable provides an iterator through `object[Symbol.iterator]()`.
+
 155. What does an iterator need to implement?
 
 ```js
 next()
+```
+
+It needs a `next()` method that returns the next result.
+
+```js
+const iterator = {
+  index: 0,
+
+  next() {
+    if (this.index < 3) {
+      return { value: this.index++, done: false };
+    }
+
+    return { value: undefined, done: true };
+  }
+};
 ```
 
 156. What does `next()` return?
@@ -1153,6 +1327,13 @@ next()
   value: ...,
   done: ...
 }
+```
+
+`value` contains the current or final value. `done` is `false` while iteration can continue and `true` after it finishes.
+
+```js
+{ value: 1, done: false }
+{ value: undefined, done: true }
 ```
 
 157. What is a generator?
@@ -1165,9 +1346,67 @@ function* generator() {
 }
 ```
 
+A generator is a function that pauses and resumes execution through `yield`. Calling it does not execute it immediately; it returns an iterator.
+
+```js
+const iterator = generator();
+
+iterator.next(); // { value: 1, done: false }
+iterator.next(); // { value: 2, done: false }
+iterator.next(); // { value: 3, done: false }
+iterator.next(); // { value: undefined, done: true }
+```
+
 158. Difference between `yield` and `return`.
 
+`yield` pauses the generator and makes its result `done: false`, allowing execution to continue later.
+
+```js
+function* example() {
+  yield 1;
+  yield 2;
+}
+```
+
+`return` finishes the generator and makes the current result `done: true`.
+
+```js
+function* example() {
+  yield 1;
+  return 2;
+}
+
+const iterator = example();
+iterator.next(); // { value: 1, done: false }
+iterator.next(); // { value: 2, done: true }
+```
+
+`yield` can also receive a value passed by the next call to `next()`.
+
+```js
+function* example() {
+  const value = yield "waiting";
+  return value;
+}
+
+const iterator = example();
+iterator.next();         // { value: "waiting", done: false }
+iterator.next("result"); // { value: "result", done: true }
+```
+
 159. Where could generators be useful?
+
+Generators are useful for custom iteration, lazy sequences, pagination, infinite sequences, state machines, data pipelines, and step-by-step workflows.
+
+```js
+function* range(start, end) {
+  for (let value = start; value <= end; value++) {
+    yield value;
+  }
+}
+
+[...range(1, 3)]; // [1, 2, 3]
+```
 
 ---
 
@@ -1190,6 +1429,14 @@ foo();
 
 What happens?
 
+Output:
+
+```text
+undefined
+```
+
+`var x` inside `foo` is hoisted and creates a local variable. Its assignment happens after `console.log()`, so the local `x` is initially `undefined`.
+
 ---
 
 ### Question 2
@@ -1208,6 +1455,42 @@ Then:
 
 > How would you make it print `0 1 2`?
 
+The original output is:
+
+```text
+3
+3
+3
+```
+
+Each timeout closes over the same function-scoped `i`. The loop finishes with `i === 3` before the callbacks execute.
+
+Use `let` to create a separate binding for each iteration:
+
+```js
+for (let i = 0; i < 3; i++) {
+  setTimeout(() => {
+    console.log(i);
+  }, 0);
+}
+```
+
+Output:
+
+```text
+0
+1
+2
+```
+
+Alternatively, capture `i` by passing it as an argument:
+
+```js
+for (var i = 0; i < 3; i++) {
+  setTimeout(i => console.log(i), 0, i);
+}
+```
+
 ---
 
 ### Question 3
@@ -1221,6 +1504,16 @@ for (let i = 0; i < 3; i++) {
 ```
 
 Why is this different from `var`?
+
+It prints:
+
+```text
+0
+1
+2
+```
+
+`let` creates a new lexical binding for each loop iteration. The `var` example has one shared function-scoped variable, so every timeout reads the final value.
 
 ---
 
@@ -1237,6 +1530,25 @@ console.log("end");
 ```
 
 Explain the exact execution order.
+
+Output:
+
+```text
+start
+end
+promise
+timeout
+```
+
+Execution order:
+
+1. `console.log("start")` runs synchronously.
+2. The timer callback is queued as a macrotask.
+3. The promise callback is queued as a microtask.
+4. `console.log("end")` runs synchronously.
+5. The promise microtask runs before the timer macrotask.
+
+Therefore, `"promise"` appears before `"timeout"`.
 
 ---
 
@@ -1258,6 +1570,21 @@ console.log(fn());
 
 Why?
 
+In strict mode or an ES module, calling `fn()` without a receiver returns `undefined`:
+
+```text
+undefined
+```
+
+Assigning `obj.getValue` to `fn` does not preserve the object as `this`. The call is now a plain function call, so `this` is `undefined` in strict mode.
+
+You can preserve the receiver with `bind()`:
+
+```js
+const fn = obj.getValue.bind(obj);
+console.log(fn()); // 10
+```
+
 ---
 
 ### Question 6
@@ -1273,6 +1600,24 @@ console.log(obj.getValue());
 ```
 
 Why is this different?
+
+An arrow function does not have its own `this`; it captures `this` from the surrounding lexical scope.
+
+The object literal does not create a new lexical scope for the arrow function, so `this` does not become `obj`. In an ES module or strict script, the surrounding top-level `this` is not `obj`, so the result is commonly `undefined`.
+
+In a browser script, the surrounding top-level `this` may refer to the global object. Use a normal method when `this` should refer to the object:
+
+```js
+const obj = {
+  value: 10,
+
+  getValue() {
+    return this.value;
+  }
+};
+
+obj.getValue(); // 10
+```
 
 ---
 
