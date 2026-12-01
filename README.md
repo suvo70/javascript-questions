@@ -545,8 +545,9 @@ setTimeout(user.showName.bind(user), 1000); // Rahul
 bind() is commonly used in event handlers, callbacks, and asynchronous code where this might be lost.
 
 Quick Comparison
-Method	Invokes Immediately	Argumentscall()	✅ Yes	Separate values
-apply()	✅ Yes	Array
+Method	Invokes Immediately	         Arguments
+call()	✅ Yes	                     Separate values
+apply()	✅ Yes	                     Array
 bind()	❌ No (returns new function)	Separate values
 
 Memory Trick:
