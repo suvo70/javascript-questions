@@ -466,14 +466,94 @@ The method is detached from its object, so it no longer receives `obj` as `this`
 **36. Difference between `call`, `apply`, and `bind`?**  
 `call(thisArg, arg1, arg2)` invokes immediately with individual arguments. `apply(thisArg, [args])` invokes immediately with an array-like argument list. `bind(thisArg, ...args)` returns a new function with `this` and optionally leading arguments preset; it does not invoke immediately.
 
-**37. Implement a basic `bind()`.**
+**37. Implement a basic `call(), apply(), and bind()`.**
 ```js
-Function.prototype.myBind = function (thisArg, ...presetArgs) {
-  const fn = this;
-  return function (...laterArgs) {
-    return fn.apply(thisArg, [...presetArgs, ...laterArgs]);
-  };
+call(), apply(), and bind() are JavaScript methods used to control the value of this inside a function.
+
+1. call()
+
+Invokes the function immediately and accepts arguments individually.
+
+const person = {
+  name: "John"
 };
+
+function greet(city, country) {
+  console.log(`Hello, I'm ${this.name} from ${city}, ${country}`);
+}
+
+greet.call(person, "Kolkata", "India");
+
+
+Output:
+
+Hello, I'm John from Kolkata, India
+
+2. apply()
+
+Invokes the function immediately but accepts arguments as an array.
+
+const person = {
+  name: "John"
+};
+
+function greet(city, country) {
+  console.log(`Hello, I'm ${this.name} from ${city}, ${country}`);
+}
+
+greet.apply(person, ["Kolkata", "India"]);
+
+
+Output:
+
+Hello, I'm John from Kolkata, India
+
+3. bind()
+
+Does not invoke the function immediately. It returns a new function with this permanently bound.
+
+const person = {
+  name: "John"
+};
+
+function greet(city, country) {
+  console.log(`Hello, I'm ${this.name} from ${city}, ${country}`);
+}
+
+const boundGreet = greet.bind(person, "Kolkata", "India");
+
+boundGreet();
+
+
+Output:
+
+Hello, I'm John from Kolkata, India
+
+Real-world Example
+const user = {
+  name: "Rahul",
+  showName() {
+    console.log(this.name);
+  }
+};
+
+setTimeout(user.showName, 1000); // undefined (or window/global)
+
+setTimeout(user.showName.bind(user), 1000); // Rahul
+
+
+bind() is commonly used in event handlers, callbacks, and asynchronous code where this might be lost.
+
+Quick Comparison
+Method	Invokes Immediately	Argumentscall()	✅ Yes	Separate values
+apply()	✅ Yes	Array
+bind()	❌ No (returns new function)	Separate values
+
+Memory Trick:
+
+call = Comma-separated arguments
+apply = Array arguments
+bind = Binds and returns a new function for later use
 ```
 This is a simplified educational version. A production-quality polyfill must also handle constructor calls, function metadata, and other specification details.
 
