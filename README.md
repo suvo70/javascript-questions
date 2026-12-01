@@ -570,35 +570,409 @@ In an instance method called as `instance.method()`, `this` is the instance. Cla
 <a id="prototypes-inheritance"></a>
 # 6. Prototypes & Inheritance ⭐⭐⭐
 
-**41. What is a prototype?**  
-A prototype is an object from which another object can inherit properties through its internal `[[Prototype]]` link.
+## 41. What is a Prototype?
 
-**42. What is the prototype chain?**  
-It is the sequence of an object's prototype, that prototype's prototype, and so on, ending at `null`. Property lookup follows this chain when a property is not found directly on the object.
+A prototype is an object that another object can inherit properties and methods from.
 
-**43. What is the prototype of `const obj = {};`?**  
-In a typical realm, `Object.getPrototypeOf(obj) === Object.prototype` is `true`.
+Think of it as a **parent object** that provides shared functionality.
 
-**44. What is `Object.prototype`?**  
-It is the commonly shared top-level prototype for ordinary objects in a realm. It provides inherited methods such as `toString()` and `hasOwnProperty()` (though safer modern code can use `Object.hasOwn()`).
+### Example
 
-**45. Difference between `__proto__` and `prototype`?**  
-`__proto__` is a legacy accessor that exposes/sets an object's internal prototype; prefer `Object.getPrototypeOf()` and `Object.setPrototypeOf()`. A function's `prototype` property is the object that becomes the prototype of instances created with that function using `new`. Most ordinary objects do not have a `prototype` property.
+```javascript
+const person = {
+  greet() {
+    console.log("Hello");
+  }
+};
 
-**46. Explain the `Person` example.**  
-`new Person("John")` creates an object, sets its prototype to `Person.prototype`, calls `Person` with the new object as `this`, and returns the object (unless the constructor explicitly returns another object). `sayHello()` then reads the instance's `name`.
+const john = Object.create(person);
 
-**47. Where does `sayHello()` live?**  
-On `Person.prototype`, not as an own property on each instance.
+john.greet(); // Hello
+```
 
-**48. Why doesn't every instance get a separate `sayHello()` copy?**  
-All instances created by `new Person()` share the same prototype object. Method lookup finds the one shared function through the prototype chain.
+### Visualization
 
-**49. Explain prototype inheritance.**  
-An object can have another object as its prototype. If a property is not found on the object itself, JavaScript looks up the prototype chain. This enables shared behavior and delegation.
+```text
+john
+ ↓
+person (prototype)
+```
 
-**50. ES6 classes vs prototype inheritance?**  
-ES6 `class` syntax is largely a clearer, more structured syntax over JavaScript's prototype-based model. Instance methods are placed on the class prototype; `extends` establishes prototype links. Classes also have semantics such as strict-mode bodies, constructor requirements, and restrictions on calling without `new`.
+---
+
+## 42. What is the Prototype Chain?
+
+The prototype chain is the path JavaScript follows when looking for a property or method.
+
+If it doesn't find the property on the object itself, it searches its prototype, then the prototype's prototype, and so on until `null`.
+
+### Visualization
+
+```text
+john
+ ↓
+person
+ ↓
+Object.prototype
+ ↓
+null
+```
+
+### Example
+
+```javascript
+const person = {
+  greet() {
+    console.log("Hello");
+  }
+};
+
+const john = Object.create(person);
+
+john.greet(); // Found on person
+```
+
+---
+
+## 43. What is the prototype of `const obj = {};`?
+
+Objects created using `{}` automatically inherit from `Object.prototype`.
+
+### Example
+
+```javascript
+const obj = {};
+
+console.log(Object.getPrototypeOf(obj) === Object.prototype);
+
+// true
+```
+
+### Visualization
+
+```text
+obj
+ ↓
+Object.prototype
+ ↓
+null
+```
+
+---
+
+## 44. What is `Object.prototype`?
+
+`Object.prototype` is the top-level parent object for nearly all JavaScript objects.
+
+It provides common methods such as:
+
+- `toString()`
+- `valueOf()`
+- `hasOwnProperty()`
+
+### Example
+
+```javascript
+const obj = {};
+
+console.log(obj.toString());
+```
+
+Even though `obj` doesn't contain `toString()`, JavaScript finds it in `Object.prototype`.
+
+### Visualization
+
+```text
+obj
+ ↓
+Object.prototype
+     ├── toString()
+     ├── hasOwnProperty()
+     └── valueOf()
+```
+
+---
+
+## 45. Difference Between `__proto__` and `prototype`
+
+### `__proto__`
+
+- Exists on objects.
+- Points to the object's prototype.
+
+```javascript
+const obj = {};
+
+console.log(obj.__proto__ === Object.prototype);
+
+// true
+```
+
+### `prototype`
+
+- Exists on constructor functions.
+- Used when creating objects with `new`.
+
+```javascript
+function Person() {}
+
+console.log(Person.prototype);
+```
+
+### Example
+
+```javascript
+function Person() {}
+
+const john = new Person();
+```
+
+### Visualization
+
+```text
+john
+ ↓ (__proto__)
+Person.prototype
+ ↓
+Object.prototype
+ ↓
+null
+```
+
+### Quick Difference
+
+| `__proto__` | `prototype` |
+|------------|-------------|
+| Found on objects | Found on functions |
+| References object's prototype | Defines what instances inherit |
+| Used during property lookup | Used by `new` operator |
+
+---
+
+## 46. Explain the `Person` Example
+
+```javascript
+function Person(name) {
+  this.name = name;
+}
+
+const john = new Person("John");
+```
+
+When JavaScript executes:
+
+```javascript
+const john = new Person("John");
+```
+
+it performs the following steps:
+
+### Step 1
+
+Create an empty object.
+
+```javascript
+{}
+```
+
+### Step 2
+
+Link the object to `Person.prototype`.
+
+```text
+john
+ ↓
+Person.prototype
+```
+
+### Step 3
+
+Call the constructor function.
+
+```javascript
+Person.call(john, "John");
+```
+
+### Step 4
+
+Return the newly created object.
+
+### Visualization
+
+```text
+new Person("John")
+
+        ↓
+
+     john
+       ↓
+Person.prototype
+       ↓
+Object.prototype
+       ↓
+      null
+```
+
+---
+
+## 47. Where Does `sayHello()` Live?
+
+It lives on `Person.prototype`, not on individual objects.
+
+### Example
+
+```javascript
+function Person(name) {
+  this.name = name;
+}
+
+Person.prototype.sayHello = function () {
+  console.log(`Hello ${this.name}`);
+};
+```
+
+### Visualization
+
+```text
+john
+ ↓
+Person.prototype
+     └── sayHello()
+```
+
+When you call:
+
+```javascript
+john.sayHello();
+```
+
+JavaScript finds `sayHello()` on the prototype.
+
+---
+
+## 48. Why Doesn't Every Instance Get a Separate `sayHello()` Copy?
+
+Because all instances share the same prototype.
+
+This saves memory.
+
+### Example
+
+```javascript
+function Person(name) {
+  this.name = name;
+}
+
+Person.prototype.sayHello = function () {
+  console.log("Hello");
+};
+
+const john = new Person("John");
+const alice = new Person("Alice");
+```
+
+### Visualization
+
+```text
+john ───┐
+        │
+alice ──┼──► Person.prototype
+        │          │
+bob ────┘          └── sayHello()
+```
+
+Only one copy of `sayHello()` exists.
+
+---
+
+## 49. Explain Prototype Inheritance
+
+Prototype inheritance allows one object to inherit methods and properties from another object.
+
+### Example
+
+```javascript
+const animal = {
+  eat() {
+    console.log("Eating...");
+  }
+};
+
+const dog = Object.create(animal);
+
+dog.eat();
+```
+
+### Output
+
+```javascript
+Eating...
+```
+
+### Visualization
+
+```text
+dog
+ ↓
+animal
+ └── eat()
+ ↓
+Object.prototype
+ ↓
+null
+```
+
+If JavaScript cannot find `eat()` on `dog`, it checks `animal`.
+
+---
+
+## 50. ES6 Classes vs Prototype Inheritance
+
+ES6 classes provide a cleaner syntax for working with JavaScript's prototype system.
+
+### ES5 Syntax
+
+```javascript
+function Person(name) {
+  this.name = name;
+}
+
+Person.prototype.sayHello = function () {
+  console.log(`Hello ${this.name}`);
+};
+```
+
+### ES6 Syntax
+
+```javascript
+class Person {
+  constructor(name) {
+    this.name = name;
+  }
+
+  sayHello() {
+    console.log(`Hello ${this.name}`);
+  }
+}
+```
+
+### Under the Hood
+
+Both create the same prototype chain.
+
+```text
+john
+ ↓
+Person.prototype
+ ↓
+Object.prototype
+ ↓
+null
+```
+
+### Interview Answer
+
+ES6 classes are syntactic sugar over JavaScript's prototype-based inheritance. Methods defined inside a class are stored on the class's prototype, and the `extends` keyword creates prototype inheritance between classes. Internally, JavaScript still uses prototypes.
 
 <a id="objects-references"></a>
 # 7. Objects & References ⭐⭐⭐
